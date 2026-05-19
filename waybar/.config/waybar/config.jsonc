@@ -49,7 +49,7 @@
         "format-critical": "󰸁 {temperatureC}°C"
     },
     "custom/gpu": {
-        "exec": "nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total --format=csv,noheader,nounits | awk -F', ' '{printf \"%s%% %s°C %sMB/%sMB\", $1, $2, $3, $4}'",
+        "exec": "nvidia-smi --query-gpu=temperature.gpu,memory.used,memory.total --format=csv,noheader,nounits | awk -F', ' '{printf \"%.0f%% %s°C %sMB/%sMB\", ($2/$3)*100, $1, $2, $3}'",
         "format": "󰾲 {}",
         "interval": 3,
         "tooltip": false
