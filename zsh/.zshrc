@@ -12,6 +12,9 @@ source /usr/share/cachyos-zsh-config/cachyos-config.zsh
 # sobrescrever a variável antes do source, então desliga as opções depois.
 unsetopt correct correct_all
 
+# Sem BEL: o zsh não apita em erro de edição, completação ou histórico.
+unsetopt beep hist_beep list_beep
+
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
