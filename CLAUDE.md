@@ -48,12 +48,17 @@ Based on **kickstart.nvim**, all configuration lives in a single `init.lua` orga
 | 4 | Search: Telescope + fzf-native |
 | 5 | LSP: mason + mason-lspconfig + fidget |
 | 6 | Formatting: conform.nvim |
+| 6b | Linting: nvim-lint (mypy for Python) |
 | 7 | Completion: blink.cmp + LuaSnip |
 | 8 | Syntax: nvim-treesitter (auto-installs parsers on demand) |
 
 ### LSP / tooling (managed by Mason)
 
-`gopls`, `ts_ls`, `ruff`, `basedpyright`, `lua_ls`, `stylua`. Lua formatting is handled by `stylua` (lua_ls formatting is disabled). Format on save is opt-in per filetype in the `conform` setup.
+`gopls`, `ts_ls`, `ruff`, `basedpyright`, `lua_ls`, `stylua`.
+
+Python split: `ruff` = lint/format/imports (LSP prefers the project's `.venv/bin/ruff`, falls back to Mason's); `mypy` (via nvim-lint, on open/save, prefers the project's `.venv/bin/mypy`, strictness from `[tool.mypy]`; if the config declares `files`/`packages`/`modules` it runs plain `mypy` like CI and shows only the current buffer's errors, else it checks just the current file) = the only type checker; `basedpyright` = navigation/hover/completion only, with all its diagnostics suppressed (`analysis.ignore = {'*'}`).
+
+Lua formatting is handled by `stylua` (lua_ls formatting is disabled). Format on save is opt-in per filetype in the `conform` setup.
 
 ### AI completions
 

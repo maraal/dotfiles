@@ -448,6 +448,20 @@ do
   --  Check out: https://github.com/nvim-mini/mini.nvim
 end
 
+do
+  vim.g.loaded_netrw = 1
+  vim.g.loaded_netrwPlugin = 1
+
+  vim.pack.add { gh 'nvim-tree/nvim-tree.lua' }
+  require('nvim-tree').setup{
+    view = { width = 30 },
+    filters = { dotfiles = false  },
+  }
+
+  vim.keymap.set('n', '<leader>e', '<cmd>NvimTreeFindFileToggle<CR>', { desc = 'Toggle file [E]xplorer' })
+  vim.keymap.set('n', '<leader>o', '<cmd>NvimTreeFocus<CR>', { desc = 'Focus file explorer' })
+end
+
 -- ============================================================
 -- SECTION 4: SEARCH & NAVIGATION
 -- Telescope setup, keymaps, LSP picker mappings
@@ -702,9 +716,26 @@ do
     -- But for many setups, the LSP (`ts_ls`) will work just fine
     ts_ls = {},
 
-    ruff = {},
+    -- Prefer the project's .venv/bin/ruff (same version as the project's own lint/format checks),
+    -- else Mason's ruff (Mason's bin dir is on PATH).
+    ruff = {
+      cmd = function(dispatchers, config)
+        local venv_ruff = config.root_dir and (config.root_dir .. '/.venv/bin/ruff')
+        local exe = (venv_ruff and vim.fn.executable(venv_ruff) == 1) and venv_ruff or 'ruff'
+        return vim.lsp.rpc.start({ exe, 'server' }, dispatchers, { cwd = config.cmd_cwd, env = config.cmd_env })
+      end,
+    },
 
-    basedpyright = {},
+    -- Python: basedpyright only for navigation/hover/completion.
+    -- Type errors come from mypy (nvim-lint, Section 6b); lint and imports come from ruff.
+    basedpyright = {
+      settings = {
+        basedpyright = {
+          disableOrganizeImports = true,
+          analysis = { ignore = { '*' } }, -- suppress all basedpyright diagnostics
+        },
+      },
+    },
 
     stylua = {}, -- Used to format Lua code
 
@@ -809,6 +840,68 @@ do
   }
 
   vim.keymap.set({ 'n', 'v' }, '<leader>f', function() require('conform').format { async = true } end, { desc = '[F]ormat buffer' })
+end
+
+-- ============================================================
+-- SECTION 6b: LINTING
+-- nvim-lint: mypy is the single source of type errors for Python
+-- ============================================================
+do
+  vim.pack.add { gh 'mfussenegger/nvim-lint' }
+  local lint = require 'lint'
+
+  -- Strictness lives in the project config ([tool.mypy] strict = true), so editor and CI agree.
+  local function python_root(buf) return vim.fs.root(buf, { 'pyproject.toml', 'mypy.ini', '.mypy.ini', 'setup.cfg', '.git' }) end
+
+  -- Does the project's mypy config name its own targets (files/packages/modules)?
+  -- Config files are checked in mypy's precedence order; the first with a mypy section wins.
+  local function mypy_config_has_targets(root)
+    for _, name in ipairs { 'mypy.ini', '.mypy.ini', 'pyproject.toml', 'setup.cfg' } do
+      local path = root .. '/' .. name
+      if vim.fn.filereadable(path) == 1 then
+        local in_mypy, has_section = false, false
+        for _, line in ipairs(vim.fn.readfile(path)) do
+          local header = line:match '^%s*%[%[?([^%]]+)%]'
+          if header then
+            in_mypy = header == 'mypy' or header == 'tool.mypy'
+            has_section = has_section or in_mypy
+          elseif in_mypy then
+            local key = line:match '^%s*([%w_]+)%s*='
+            if key == 'files' or key == 'packages' or key == 'modules' then return true end
+          end
+        end
+        if has_section then return false end
+      end
+    end
+    return false
+  end
+
+  local base_mypy = lint.linters.mypy
+  lint.linters.mypy = function()
+    local root = python_root(0)
+    -- Prefer the project's .venv mypy (it sees the installed dependencies), else whatever is on PATH.
+    local venv_mypy = root and (root .. '/.venv/bin/mypy')
+    return vim.tbl_extend('force', {}, base_mypy, {
+      cmd = (venv_mypy and vim.fn.executable(venv_mypy) == 1) and venv_mypy or 'mypy',
+      -- Config names its targets: run exactly what CI runs (`mypy`, no file args) and let nvim-lint
+      -- keep only this buffer's errors, so files outside that scope (e.g. tests) stay clean.
+      -- No targets: check just this file.
+      append_fname = not (root and mypy_config_has_targets(root)),
+    })
+  end
+
+  lint.linters_by_ft = { python = { 'mypy' } }
+
+  -- mypy reads the file from disk (no stdin), so only lint on open and save.
+  -- FileType (not BufReadPost): filetype isn't set yet when BufReadPost fires.
+  vim.api.nvim_create_autocmd({ 'FileType', 'BufWritePost' }, {
+    group = vim.api.nvim_create_augroup('kickstart-lint', { clear = true }),
+    callback = function(args)
+      if not vim.bo[args.buf].modifiable then return end
+      -- ignore_errors: stay quiet in projects without mypy installed
+      lint.try_lint(nil, { cwd = python_root(args.buf), ignore_errors = true })
+    end,
+  })
 end
 
 -- ============================================================
