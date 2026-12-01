@@ -1,12 +1,22 @@
-local terminal = "foot"
+local term_entry, term_bin = "foot.desktop", "foot"
+
+local function app(cmd)
+    return hl.dsp.exec_cmd("uwsm app -- " .. cmd)
+end
+
+local function term(cmd)
+    return app(cmd and (term_bin .. " -e " .. cmd) or term_entry)
+end
+
 
 local mainMod = "SUPER"
 local mainModShift = mainMod .. " + SHIFT"
+local mainModControl = mainMod .. " + CONTROL"
 
 local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
-hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
+hl.bind(mainMod .. " + Return", term())
 
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
+hl.bind(mainModShift.. " + M", hl.dsp.exec_cmd("uwsm stop"))
 
 for i = 1, 10 do
     local key = i % 10
@@ -17,13 +27,23 @@ end
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 
+-- Navigation
 hl.bind(mainMod .. " + h", hl.dsp.focus({ direction = "left" }))
 hl.bind(mainMod .. " + j", hl.dsp.focus({ direction = "down" }))
 hl.bind(mainMod .. " + k", hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + l", hl.dsp.focus({ direction = "right" }))
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("cliphist list | fuzzel --dmenu | cliphist decode | wl-copy"))
-hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("foot bluetuith"))
-hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("fuzzel"))
+
+-- Shortcuts
+hl.bind(mainMod .. " + B", term("bluetuith"))
+hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("fuzzel --launch-prefix='uwsm app -- '"))
+hl.bind(mainMod .. " + E", app("thunar.desktop"))
+hl.bind(mainMod .. " + W", app("zen.desktop"))
+hl.bind(mainModShift .. " + W", app("zen.desktop:new-blank-window"))
+hl.bind(mainModControl .. " + W", app("zen.desktop:new-private-window"))
+hl.bind(mainMod .. " + R", app("zen.desktop:new-blank-window http://localhost:8080/"))
+hl.bind(mainModShift .. " + P", hl.dsp.exec_cmd("systemctl poweroff"))
+hl.bind(mainModShift .. " + R", hl.dsp.exec_cmd("systemctl reboot"))
 
 -- Screenshots
 hl.bind("Print", hl.dsp.exec_cmd("hyprcap shot region -c -w"))
