@@ -79,5 +79,5 @@ ollama pull qwen2.5-coder:7b
 | `waybar/` | Status bar | Workspaces, clock, battery, network, volume |
 | `mako/` | Notifications | 5s timeout, sorted by recency |
 | `hyprlock/` | Lock screen | Blur background, clock label, input field |
-| `hypridle/` | Idle daemon | Dim at 2.5 min, lock at 5 min, DPMS off at 5.5 min |
+| `hypridle/` | Idle daemon | Dim at 2.5 min, lock at 5 min; no DPMS on purpose (forcing a modeset after a bad NVIDIA resume hangs Hyprland) |
 | `wireplumber/` | Audio | Bluetooth auto-connect enabled |
