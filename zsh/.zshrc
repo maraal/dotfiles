@@ -7,6 +7,11 @@ fi
 
 source /usr/share/cachyos-zsh-config/cachyos-config.zsh
 
+# O cachyos-config fixa ENABLE_CORRECTION="true", e com isso o oh-my-zsh liga
+# `correct_all` (o prompt "zsh: correct 'x' to 'y' [nyae]?"). Não dá para
+# sobrescrever a variável antes do source, então desliga as opções depois.
+unsetopt correct correct_all
+
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
